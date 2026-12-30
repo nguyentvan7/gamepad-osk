@@ -315,6 +315,23 @@ func TestSwappedButtons(t *testing.T) {
 	}
 }
 
+func TestSwappedABButtons(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Gamepad.SwapAB = "true"
+	gp := NewGamepadReader(cfg)
+	gp.initButtonMap()
+
+	if a := gp.handleButton(BTN_EAST, 1); a.Type != ActionPressStart {
+		t.Errorf("BTN_EAST with swap_ab = %v, want ActionPressStart", a.Type)
+	}
+	if a := gp.handleButton(BTN_EAST, 0); a.Type != ActionPress {
+		t.Errorf("BTN_EAST release with swap_ab = %v, want ActionPress", a.Type)
+	}
+	if a := gp.handleButton(BTN_SOUTH, 1); a.Type != ActionClose {
+		t.Errorf("BTN_SOUTH with swap_ab = %v, want ActionClose", a.Type)
+	}
+}
+
 // --- Toggle combo tests ---
 
 func newComboGamepad(combo string) *GamepadReader {

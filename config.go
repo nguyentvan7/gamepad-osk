@@ -66,6 +66,7 @@ type GamepadConfig struct {
 	Deadzone      float64
 	LongPressMs   int
 	SwapXY        string // "auto", "true", "false"
+	SwapAB        string // "true" or "false"
 	MouseStick    string // "left" or "right" (nav uses the other stick)
 	ToggleCombo   string // e.g. "select+start", empty = disabled
 	ComboPeriodMs int    // timing window for combo detection (default 200)
@@ -87,6 +88,7 @@ func DefaultConfig() Config {
 			Deadzone:      0.25,
 			LongPressMs:   500,
 			SwapXY:        "auto",
+			SwapAB:        "false",
 			MouseStick:    "right",
 			ComboPeriodMs: 200,
 			Buttons: ButtonsConfig{
@@ -226,6 +228,8 @@ func parseINI(r io.Reader, cfg *Config) error {
 				}
 			case "swap_xy":
 				cfg.Gamepad.SwapXY = val
+			case "swap_ab":
+				cfg.Gamepad.SwapAB = val
 			case "mouse_stick":
 				cfg.Gamepad.MouseStick = val
 			case "toggle_combo":
@@ -315,6 +319,7 @@ func writeINI(w io.Writer, cfg Config) error {
 b.WriteString(line(kv("deadzone", strconv.FormatFloat(cfg.Gamepad.Deadzone, 'f', -1, 64)), "stick deadzone (0.0-1.0)"))
 	b.WriteString(line(kvf("long_press_ms", cfg.Gamepad.LongPressMs), "ms to hold for accent popup (100-5000)"))
 	b.WriteString(line(kv("swap_xy", cfg.Gamepad.SwapXY), "auto = detect xpad/xpadneo/xone drivers (default), true = force swap, false = off"))
+	b.WriteString(line(kv("swap_ab", cfg.Gamepad.SwapAB), "swap A and B action buttons (true or false; default false)"))
 	b.WriteString(line(kv("mouse_stick", cfg.Gamepad.MouseStick), "left or right - nav uses the other stick"))
 	b.WriteString(line(kv("toggle_combo", cfg.Gamepad.ToggleCombo), "built-in show/hide combo (empty = disabled, use --toggle/evsieve)"))
 	b.WriteString("                             # format: button+button (2-4 buttons, + separated)\n")
@@ -699,6 +704,9 @@ func checkConfig(cfg Config) []string {
 	}
 	if s := cfg.Gamepad.SwapXY; s != "" && s != "auto" && s != "true" && s != "false" {
 		issues = append(issues, fmt.Sprintf("swap_xy %q is not valid (use auto, true, or false)", s))
+	}
+	if s := cfg.Gamepad.SwapAB; s != "" && s != "true" && s != "false" {
+		issues = append(issues, fmt.Sprintf("swap_ab %q is not valid (use true or false)", s))
 	}
 	if cfg.Gamepad.ToggleCombo != "" {
 		if _, err := parseComboString(cfg.Gamepad.ToggleCombo); err != nil {

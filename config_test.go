@@ -27,6 +27,9 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.Gamepad.SwapXY != "auto" {
 		t.Errorf("default swap_xy = %q, want auto", cfg.Gamepad.SwapXY)
 	}
+	if cfg.Gamepad.SwapAB != "false" {
+		t.Errorf("default swap_ab = %q, want false", cfg.Gamepad.SwapAB)
+	}
 	if cfg.Gamepad.Buttons.Press != "a" {
 		t.Errorf("default press = %q, want a", cfg.Gamepad.Buttons.Press)
 	}
@@ -77,7 +80,7 @@ func TestValidateConfig(t *testing.T) {
 
 func TestButtonTable(t *testing.T) {
 	// Without swap
-	table := buttonTable(false)
+	table := buttonTable(false, false)
 	if table["x"].EvdevBtn != BTN_WEST {
 		t.Errorf("x without swap = %d, want BTN_WEST(%d)", table["x"].EvdevBtn, BTN_WEST)
 	}
@@ -86,12 +89,22 @@ func TestButtonTable(t *testing.T) {
 	}
 
 	// With swap
-	table = buttonTable(true)
+	table = buttonTable(true, false)
 	if table["x"].EvdevBtn != BTN_NORTH {
 		t.Errorf("x with swap = %d, want BTN_NORTH(%d)", table["x"].EvdevBtn, BTN_NORTH)
 	}
 	if table["y"].EvdevBtn != BTN_WEST {
 		t.Errorf("y with swap = %d, want BTN_WEST(%d)", table["y"].EvdevBtn, BTN_WEST)
+	}
+
+	for _, swapXY := range []bool{false, true} {
+		table = buttonTable(swapXY, true)
+		if table["a"].EvdevBtn != BTN_EAST || table["b"].EvdevBtn != BTN_SOUTH {
+			t.Errorf("swap_ab with swap_xy=%v: a=%d, b=%d", swapXY, table["a"].EvdevBtn, table["b"].EvdevBtn)
+		}
+		if swapXY && (table["x"].EvdevBtn != BTN_NORTH || table["y"].EvdevBtn != BTN_WEST) {
+			t.Error("swap_ab should not interfere with swap_xy")
+		}
 	}
 }
 
@@ -411,6 +424,7 @@ grab = false
 deadzone = 0.3
 long_press_ms = 400
 swap_xy = true
+swap_ab = true
 mouse_stick = left
 
 [gamepad.buttons]
@@ -463,6 +477,9 @@ sensitivity = 12
 	if cfg.Gamepad.SwapXY != "true" {
 		t.Errorf("gamepad.swap_xy = %q, want true", cfg.Gamepad.SwapXY)
 	}
+	if cfg.Gamepad.SwapAB != "true" {
+		t.Errorf("gamepad.swap_ab = %q, want true", cfg.Gamepad.SwapAB)
+	}
 	if cfg.Gamepad.MouseStick != "left" {
 		t.Errorf("gamepad.mouse_stick = %q, want left", cfg.Gamepad.MouseStick)
 	}
@@ -508,6 +525,7 @@ func TestWriteINIRoundTrip(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.Theme.Name = "cobalt"
 	cfg.Window.Opacity = 0.98
+	cfg.Gamepad.SwapAB = "true"
 	cfg.Gamepad.Buttons.Press = "b"
 
 	var buf strings.Builder
@@ -529,6 +547,9 @@ func TestWriteINIRoundTrip(t *testing.T) {
 	}
 	if cfg2.Gamepad.Buttons.Press != "b" {
 		t.Errorf("round-trip press = %q, want b", cfg2.Gamepad.Buttons.Press)
+	}
+	if cfg2.Gamepad.SwapAB != "true" {
+		t.Errorf("round-trip swap_ab = %q, want true", cfg2.Gamepad.SwapAB)
 	}
 	if cfg2.Gamepad.Grab != true {
 		t.Error("round-trip grab should be true (default)")
@@ -833,6 +854,7 @@ func TestCheckConfig(t *testing.T) {
 		{"bad long_press", func(c *Config) { c.Gamepad.LongPressMs = 10 }, "long_press_ms"},
 		{"bad combo_period", func(c *Config) { c.Gamepad.ComboPeriodMs = 5 }, "combo_period_ms"},
 		{"bad toggle_combo", func(c *Config) { c.Gamepad.ToggleCombo = "a+banana" }, "toggle_combo"},
+		{"bad swap_ab", func(c *Config) { c.Gamepad.SwapAB = "auto" }, "swap_ab"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
