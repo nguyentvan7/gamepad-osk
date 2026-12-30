@@ -1,0 +1,41 @@
+# Build from the local working tree, including uncommitted changes.
+pkgname=gamepad-osk-van
+pkgver=2.1.1
+pkgrel=1
+pkgdesc='Gamepad-controlled on-screen keyboard for Linux (local build)'
+arch=('x86_64')
+url='https://github.com/0x90shell/gamepad-osk'
+license=('MIT')
+depends=('sdl3' 'sdl3_ttf' 'wayland' 'libx11' 'ttf-promptfont')
+makedepends=('go' 'gcc' 'pkgconf')
+provides=('gamepad-osk')
+conflicts=('gamepad-osk' 'gamepad-osk-bin' 'gamepad-osk-git')
+source=()
+
+prepare() {
+  local project="$startdir/../.."
+  cp "$project"/*.go "$project"/*.c "$project"/*.h \
+    "$project"/go.mod "$project"/go.sum \
+    "$project"/config.example "$project"/gamepad-osk.service \
+    "$project"/gamepad-osk.udev "$project"/README.md "$project"/LICENSE "$srcdir/"
+}
+
+build() {
+  cd "$srcdir"
+  GOCACHE="$srcdir/go-cache" GOPROXY=off GOSUMDB=off \
+    go build -trimpath -buildvcs=false -o gamepad-osk .
+}
+
+check() {
+  cd "$srcdir"
+  GOCACHE="$srcdir/go-cache" GOPROXY=off GOSUMDB=off go test ./...
+}
+
+package() {
+  install -Dm755 "$srcdir/gamepad-osk" "$pkgdir/usr/bin/gamepad-osk"
+  install -Dm644 "$srcdir/config.example" "$pkgdir/usr/share/gamepad-osk/config"
+  install -Dm644 "$srcdir/gamepad-osk.service" "$pkgdir/usr/lib/systemd/user/gamepad-osk.service"
+  install -Dm644 "$srcdir/gamepad-osk.udev" "$pkgdir/usr/lib/udev/rules.d/80-gamepad-osk.rules"
+  install -Dm644 "$srcdir/README.md" "$pkgdir/usr/share/doc/gamepad-osk/README.md"
+  install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
