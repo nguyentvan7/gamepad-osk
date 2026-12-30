@@ -23,21 +23,25 @@ type ComboButton struct {
 	AxisVal  int32    // axis value that satisfies (-1 for dpad_up, 1 for dpad_down)
 }
 
-// buttonTable returns the mapping from button name to evdev info.
-// swap_xy swaps evdev codes for "x" and "y" (Xbox 360 Linux driver quirk).
 func isSwapXY(cfg GamepadConfig) bool {
 	return cfg.SwapXY == "true"
 }
 
-func buttonTable(swapXY bool) map[string]ButtonInfo {
+// buttonTable returns the mapping from button name to evdev info.
+func buttonTable(swapXY, swapAB bool) map[string]ButtonInfo {
+	aBtn := uint16(BTN_SOUTH)
+	bBtn := uint16(BTN_EAST)
+	if swapAB {
+		aBtn, bBtn = bBtn, aBtn
+	}
 	xBtn := uint16(BTN_WEST)
 	yBtn := uint16(BTN_NORTH)
 	if swapXY {
 		xBtn, yBtn = yBtn, xBtn
 	}
 	return map[string]ButtonInfo{
-		"a":      {EvdevBtn: BTN_SOUTH, Glyph: "\u21a7"},  // face bottom
-		"b":      {EvdevBtn: BTN_EAST, Glyph: "\u21a6"},   // face right
+		"a":      {EvdevBtn: aBtn, Glyph: "\u21a7"},  // face bottom
+		"b":      {EvdevBtn: bBtn, Glyph: "\u21a6"},   // face right
 		"x":      {EvdevBtn: xBtn, Glyph: "\u21a4"},       // face left
 		"y":      {EvdevBtn: yBtn, Glyph: "\u21a5"},       // face top
 		"lb":     {EvdevBtn: BTN_TL, Glyph: "\u2198"},     // left shoulder
@@ -60,7 +64,7 @@ type ActionMap struct {
 }
 
 func BuildActionMap(cfg GamepadConfig) ActionMap {
-	table := buttonTable(isSwapXY(cfg))
+	table := buttonTable(isSwapXY(cfg), cfg.SwapAB == "true")
 	press := make(map[uint16]ActionType)
 	release := make(map[uint16]ActionType)
 	axes := make(map[uint16]ActionType)
@@ -144,7 +148,7 @@ func BuildActionMap(cfg GamepadConfig) ActionMap {
 // BuildKeyGlyphs maps keyboard evdev codes to Promptfont glyphs
 // based on which controller button triggers that action.
 func BuildKeyGlyphs(cfg GamepadConfig) map[int]string {
-	table := buttonTable(isSwapXY(cfg))
+	table := buttonTable(isSwapXY(cfg), cfg.SwapAB == "true")
 	b := cfg.Buttons
 	glyphs := make(map[int]string)
 
